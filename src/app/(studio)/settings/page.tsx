@@ -1,0 +1,45 @@
+import { requireSession } from "@/lib/session";
+import { Badge, PageHeader, SectionTitle } from "@/components/ui/primitives";
+import { SettingsForm } from "./settings-form";
+
+export const metadata = { title: "Settings" };
+
+export default async function SettingsPage() {
+  const { supabase, user, workspace, profile } = await requireSession();
+  const { data: ws } = await supabase.from("workspaces").select("name").eq("id", workspace.id).maybeSingle();
+  const { data: members } = await supabase.from("workspace_members").select("user_id, role").eq("workspace_id", workspace.id);
+  const devProvider = process.env.ENABLE_DEV_TEST_PROVIDER === "true" && process.env.NODE_ENV !== "production";
+  const checks: [string, boolean, string][] = [
+    ["fal.ai video generation", Boolean(process.env.FAL_KEY), "Set FAL_KEY in .env.local"],
+    ["AI Director (Claude)", Boolean(process.env.ANTHROPIC_API_KEY), "Set ANTHROPIC_API_KEY in .env.local"],
+    ["Provider webhooks", Boolean(process.env.PUBLIC_WEBHOOK_BASE_URL), "Optional: the worker polls fal.ai when no public URL is set"],
+    ["Test pattern provider (not AI)", devProvider, "Development only: ENABLE_DEV_TEST_PROVIDER=true"],
+  ];
+  return (
+    <div className="px-8 py-7 max-w-4xl">
+      <PageHeader title="Settings" description={`Signed in as ${user.email}.`} />
+      <SectionTitle>Profile and workspace</SectionTitle>
+      <div className="mb-10"><SettingsForm displayName={profile.display_name ?? ""} workspaceName={ws?.name ?? ""} /></div>
+
+      <SectionTitle>Members</SectionTitle>
+      <ul className="mb-10 text-[13px]">
+        {(members ?? []).map((m) => (
+          <li key={m.user_id} className="flex items-center gap-3 border-b border-ink-850 py-1.5">
+            <span className="timecode text-ink-400">{m.user_id === user.id ? "You" : m.user_id.slice(0, 8)}</span><Badge>{m.role}</Badge>
+          </li>
+        ))}
+      </ul>
+      <p className="-mt-8 mb-10 text-[12px] text-ink-500">Invitations arrive with team workspaces in Phase 3.</p>
+
+      <SectionTitle>Services on this machine</SectionTitle>
+      <ul className="text-[13px]">
+        {checks.map(([name, ok, hint]) => (
+          <li key={name} className="flex items-center gap-3 border-b border-ink-850 py-2">
+            <Badge tone={ok ? "ok" : "neutral"}>{ok ? "Ready" : "Off"}</Badge><span>{name}</span>
+            {!ok && <span className="ml-auto text-ink-500 text-[12px]">{hint}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

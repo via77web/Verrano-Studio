@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* VERRANO design tokens — dark-first graphite with one restrained brass accent. See DESIGN_SYSTEM.md. */
+@theme {
+  --color-ink-950: #0b0c0e;
+  --color-ink-900: #111317;
+  --color-ink-850: #16191e;
+  --color-ink-800: #1c2026;
+  --color-ink-700: #262b33;
+  --color-ink-600: #343a44;
+  --color-ink-500: #4b525e;
+  --color-ink-400: #6e7682;
+  --color-ink-300: #9aa1ab;
+  --color-ink-200: #c6cbd2;
+  --color-ink-100: #e6e8eb;
+  --color-brass-500: #c8a24a;
+  --color-brass-400: #d6b566;
+  --color-brass-600: #a9863a;
+  --color-ok: #5fb98a;
+  --color-warn: #d9a441;
+  --color-err: #e0675f;
+  --color-info: #6a9fd8;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}
+
+:root { color-scheme: dark; }
+
+html, body { height: 100%; }
+body {
+  background: var(--color-ink-950);
+  color: var(--color-ink-100);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01", "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible { outline: 2px solid var(--color-brass-500); outline-offset: 1px; }
+
+::selection { background: color-mix(in oklab, var(--color-brass-500) 35%, transparent); }
+
+/* thin, quiet scrollbars for panels */
+.scroll-quiet { scrollbar-width: thin; scrollbar-color: var(--color-ink-600) transparent; }
+
+.timecode { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+@keyframes pulse-dot { 0%, 100% { opacity: 1 } 50% { opacity: .35 } }
+.pulse-dot { animation: pulse-dot 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
