@@ -15,8 +15,8 @@ import { ACTIVE, type StatusDTO } from "./types";
 
 export interface ModelOption { id: string; name: string; mode: string; durations: number[]; devOnly: boolean; lastFrame: boolean }
 
-export function StoryboardStudio({ projectId, models, directorAvailable, enhanceModes, templates, initialError }: {
-  projectId: string; models: ModelOption[]; directorAvailable: boolean; enhanceModes: { id: string; label: string }[];
+export function StoryboardStudio({ projectId, models, directorAvailable, enhanceModes, templates, initialError, free = false }: {
+  projectId: string; models: ModelOption[]; directorAvailable: boolean; free?: boolean; enhanceModes: { id: string; label: string }[];
   templates: { slug: string; name: string }[]; initialError: string | null;
 }) {
   const [data, setData] = useState<StatusDTO | null>(null);
@@ -120,7 +120,7 @@ export function StoryboardStudio({ projectId, models, directorAvailable, enhance
         {project.plan && <Badge tone={project.plan.source === "ai_director" ? "brass" : "neutral"}>{project.plan.source === "ai_director" ? "AI Director" : "Template"}</Badge>}
         {running > 0 && <Badge tone="info"><span className="size-1.5 rounded-full bg-info pulse-dot" />{running} generating</Badge>}
         <div className="ml-auto flex items-center gap-2">
-          <span className="text-[12px] text-ink-400 hidden lg:inline">Spent on project <span className="timecode text-ink-200">{formatMicros(data.projectCommittedMicros)}</span>{project.spend_limit_micros !== null && <> of <span className="timecode">{formatMicros(project.spend_limit_micros)}</span></>}</span>
+          {!free && <span className="text-[12px] text-ink-400 hidden lg:inline">Spent on project <span className="timecode text-ink-200">{formatMicros(data.projectCommittedMicros)}</span>{project.spend_limit_micros !== null && <> of <span className="timecode">{formatMicros(project.spend_limit_micros)}</span></>}</span>}
           <Select value={regenSource} onChange={(e) => { sourceTouched.current = true; setRegenSource(e.target.value); }} className="w-44 h-7 text-xs" aria-label="Storyboard source">
             {directorAvailable && <option value="ai_director">AI Director</option>}
             {templates.map((t) => <option key={t.slug} value={t.slug}>Template: {t.name}</option>)}
@@ -171,7 +171,7 @@ export function StoryboardStudio({ projectId, models, directorAvailable, enhance
         <aside className="min-h-0 overflow-auto scroll-quiet border-l border-ink-800 bg-ink-900/40">
           {selectedScene ? (
             <SceneInspector key={selectedScene.id} scene={selectedScene} project={project} models={models} jobs={data.jobs.filter((j) => j.scene_id === selectedScene.id)}
-              enhanceModes={enhanceModes} directorAvailable={directorAvailable} totalMs={totalMs}
+              enhanceModes={enhanceModes} directorAvailable={directorAvailable} free={free} totalMs={totalMs}
               onChanged={refresh} onGenerate={() => setGenerateFor([selectedScene.id])} onDeleted={() => { setSelected(null); void refresh(); }} />
           ) : (
             <div className="p-6 text-[13px] text-ink-400">Select a scene to edit its prompt, camera, lighting, references and model, or to review generated clips.</div>

@@ -208,7 +208,7 @@ export function buildRenderGraph(g: GraphInput): GraphOutput {
     filters.push(`[${base}][${lbl}]overlay=x=W*${p.x}-w/2:y=H*${p.y}-h/2:eof_action=pass:enable='between(t,${s3(clip.startMs)},${s3(clip.startMs + dur)})'[${next}]`);
     base = next;
   }
-  filters.push(`[${base}]trim=duration=${s3(T)},setpts=PTS-STARTPTS,format=yuv420p[vout]`);
+  filters.push(`[${base}]trim=duration=${s3(T)},setpts=PTS-STARTPTS,scale=out_range=tv,format=yuv420p[vout]`);
 
   // audio tracks
   for (const track of timeline.tracks.filter((t) => ["music", "voiceover", "sfx"].includes(t.kind) && !t.muted)) {
@@ -266,7 +266,7 @@ export function buildRenderGraph(g: GraphInput): GraphOutput {
   args.push(
     "-filter_complex", filters.join(";"),
     "-map", "[vout]", "-map", "[aout]",
-    "-c:v", "libx264", "-preset", preset, ...rate, "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", String(FPS),
+    "-c:v", "libx264", "-preset", preset, ...rate, "-profile:v", "high", "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", String(FPS),
     "-c:a", "aac", "-b:a", `${settings.audioBitrateKbps}k`, "-ar", "48000", "-ac", "2",
     "-t", s3(T), "-movflags", "+faststart", safePath(g.outPath),
   );

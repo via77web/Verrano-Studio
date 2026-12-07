@@ -15,7 +15,7 @@ RUN="$HOME/Library/Application Support/VERRANO"
 mkdir -p "$LOGS" "$RUN"
 
 # Apps opened from the Dock get a minimal PATH: add Homebrew, Docker and nvm locations.
-export PATH="/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:$PATH"
+export PATH="/opt/homebrew/opt/ffmpeg-full/bin:/opt/homebrew/bin:/usr/local/bin:/Applications/Docker.app/Contents/Resources/bin:$PATH"
 if [[ -s "$HOME/.nvm/nvm.sh" ]]; then source "$HOME/.nvm/nvm.sh" >/dev/null 2>&1; fi
 
 notify() { osascript -e "display notification \"$1\" with title \"VERRANO\"" >/dev/null 2>&1 || true; }
@@ -29,7 +29,7 @@ listening() { lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null 2>&1; }
 [[ -d "$REPO" ]] || fail "The VERRANO folder was moved or deleted ($REPO). Run npm run app:install again from its new location."
 cd "$REPO" || exit 1
 command -v node >/dev/null || fail "Node.js was not found. Install Node 22+ and try again."
-command -v ffmpeg >/dev/null || notify "FFmpeg is not installed: exports and the test provider need it (brew install ffmpeg)."
+command -v ffmpeg >/dev/null || notify "FFmpeg is not installed: exports and the test provider need it (brew install ffmpeg-full)."
 
 # Already running? Just open the window.
 if listening && alive worker; then

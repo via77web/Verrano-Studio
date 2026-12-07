@@ -60,11 +60,11 @@ function chain(idx: number, media: LocalMedia, motion: Motion, d: number, w: num
   const n = Math.round(d * FPS);
   if (media.isVideo) {
     return `[${idx}:v]scale=${w}:${h}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w}:${h},setsar=1,fps=${FPS},` +
-      `tpad=stop_mode=clone:stop_duration=${d},trim=duration=${d},setpts=PTS-STARTPTS,format=yuv420p[${label}]`;
+      `tpad=stop_mode=clone:stop_duration=${d},trim=duration=${d},setpts=PTS-STARTPTS,scale=out_range=tv,format=yuv420p[${label}]`;
   }
   // Upscale 2× before zoompan so slow moves stay smooth.
   return `[${idx}:v]scale=${w * 2}:${h * 2}:force_original_aspect_ratio=increase:flags=lanczos,crop=${w * 2}:${h * 2},setsar=1,` +
-    `${zoompan(motion, n, w, h)},trim=duration=${d},setpts=PTS-STARTPTS,format=yuv420p[${label}]`;
+    `${zoompan(motion, n, w, h)},trim=duration=${d},setpts=PTS-STARTPTS,scale=out_range=tv,format=yuv420p[${label}]`;
 }
 
 function inputArgs(m: LocalMedia, d: number): string[] {
@@ -90,7 +90,7 @@ export function localFfmpegArgs(input: GenerationInput, outPath: string, first: 
   }
   return [
     ...args, "-filter_complex", graph, "-map", "[v]", "-an", "-t", String(d), "-r", String(FPS),
-    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-movflags", "+faststart", outPath,
+    "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-color_range", "tv", "-movflags", "+faststart", outPath,
   ];
 }
 

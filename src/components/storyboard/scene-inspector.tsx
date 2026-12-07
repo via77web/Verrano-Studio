@@ -14,9 +14,9 @@ import type { ModelOption } from "./studio";
 
 const label = (s: string) => s.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 
-export function SceneInspector({ scene, project, models, jobs, enhanceModes, directorAvailable, totalMs, onChanged, onGenerate, onDeleted }: {
+export function SceneInspector({ scene, project, models, jobs, enhanceModes, directorAvailable, free = false, totalMs, onChanged, onGenerate, onDeleted }: {
   scene: SceneDTO; project: ProjectDTO; models: ModelOption[]; jobs: JobDTO[]; enhanceModes: { id: string; label: string }[];
-  directorAvailable: boolean; totalMs: number; onChanged: () => void; onGenerate: () => void; onDeleted: () => void;
+  directorAvailable: boolean; free?: boolean; totalMs: number; onChanged: () => void; onGenerate: () => void; onDeleted: () => void;
 }) {
   const [draft, setDraft] = useState({
     title: scene.title, durationS: scene.duration_ms / 1000, mode: scene.mode, visualDescription: scene.visual_description,
@@ -93,16 +93,18 @@ export function SceneInspector({ scene, project, models, jobs, enhanceModes, dir
       </div>
 
       <Field label="Visual description"><Textarea rows={3} value={draft.visualDescription} onChange={(e) => set("visualDescription", e.target.value)} /></Field>
+      {!(free && draft.mode === "image_to_video") && <>
       <Field label="Generation prompt" hint="sent to the model with camera, lighting and continuity added">
         <Textarea rows={6} value={draft.prompt} onChange={(e) => set("prompt", e.target.value)} />
       </Field>
-      <div className="flex gap-2">
+      {!free && <div className="flex gap-2">
         <Select value={enhanceMode} onChange={(e) => setEnhanceMode(e.target.value)} disabled={!directorAvailable} aria-label="Enhancement mode">
           {enhanceModes.map((m) => <option key={m.id} value={m.id}>{label(m.id)}</option>)}
         </Select>
         <Button size="sm" onClick={enhance} loading={enhancing} disabled={!directorAvailable} title={directorAvailable ? enhanceModes.find((m) => m.id === enhanceMode)?.label : "Needs ANTHROPIC_API_KEY"}><Sparkles className="size-3.5" />Enhance</Button>
-      </div>
+      </div>}
       <Field label="Negative prompt"><Input value={draft.negativePrompt} onChange={(e) => set("negativePrompt", e.target.value)} placeholder="blurry, warped lines" /></Field>
+      </>}
 
       <div className="grid grid-cols-3 gap-2">
         <Field label="Camera"><Select value={draft.movement} onChange={(e) => set("movement", e.target.value)}>{CAMERA_MOVEMENTS.map((m) => <option key={m} value={m}>{CAMERA_LABELS[m]}</option>)}</Select></Field>

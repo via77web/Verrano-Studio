@@ -9,7 +9,7 @@ Phase 1 targets **local use**. Cloud deployment is documented at the end for lat
 | Postgres, Auth, Storage, API gateway | `npx supabase start` (Docker). Config in `supabase/config.jsonc`, migrations in `supabase/migrations/` are applied automatically. |
 | Web app | `npm run dev` (or `npm run build && npm start`) on http://localhost:3000 |
 | Worker | `npm run worker`: polls the job tables, calls providers, runs FFmpeg |
-| FFmpeg | Must be on PATH with `ffprobe`. macOS: `brew install ffmpeg`. Ubuntu: `apt install ffmpeg`. Windows: use WSL 2 (recommended) |
+| FFmpeg | Must be on PATH with `ffprobe`. macOS: `brew install ffmpeg-full` (the plain `ffmpeg` formula has no `drawtext`, so on-screen text and captions fail; the Dock launcher puts `/opt/homebrew/opt/ffmpeg-full/bin` first on PATH). Ubuntu: `apt install ffmpeg`. Windows: use WSL 2 (recommended) |
 
 Only `realtime`, `studio`, `imgproxy`, `edge-runtime`, `logflare`, `vector`, `supavisor`, `mailpit` and `postgres-meta` are unused; to save memory:
 

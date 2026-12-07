@@ -17,7 +17,7 @@ export function run(cmd: string, args: string[], opts: { timeoutMs?: number } = 
     child.stderr.on("data", (d) => { stderr += d; if (stderr.length > 200_000) stderr = stderr.slice(-100_000); });
     const timer = opts.timeoutMs ? setTimeout(() => child.kill("SIGKILL"), opts.timeoutMs) : null;
     child.on("error", (e: NodeJS.ErrnoException) => reject(e.code === "ENOENT"
-      ? new Error(`${cmd} is not installed on this computer. VERRANO needs FFmpeg to make and export videos: install it (macOS: brew install ffmpeg), then restart VERRANO.`)
+      ? new Error(`${cmd} is not installed on this computer. VERRANO needs FFmpeg to make and export videos: install it (macOS: brew install ffmpeg-full), then restart VERRANO.`)
       : e));
     child.on("close", (code, signal) => {
       if (timer) clearTimeout(timer);

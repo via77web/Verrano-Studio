@@ -13,9 +13,14 @@ export default async function SettingsPage() {
   const { data: members } = await supabase.from("workspace_members").select("user_id, role").eq("workspace_id", workspace.id);
   const devProvider = devProviderAllowed();
   let ffmpegOk = false;
-  try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 5000 }); ffmpegOk = true; } catch { /* not installed */ }
+  let textOk = false;
+  try {
+    execFileSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 5000 }); ffmpegOk = true;
+    textOk = /\bdrawtext\b/.test(execFileSync("ffmpeg", ["-hide_banner", "-filters"], { encoding: "utf8", timeout: 5000 }));
+  } catch { /* not installed */ }
   const checks: [string, boolean, string][] = [
-    ["FFmpeg (needed to make and export videos)", ffmpegOk, "Install it: brew install ffmpeg, then restart VERRANO"],
+    ["FFmpeg (needed to make and export videos)", ffmpegOk, "Install it: brew install ffmpeg-full, then restart VERRANO"],
+    ["FFmpeg text support (on-screen text and captions)", textOk, "Install the full build: brew install ffmpeg-full, then restart VERRANO"],
     ...(freeLocalMode() ? [["Free local version: paid and online services are switched off", true, ""] as [string, boolean, string]] : [
       ["fal.ai video generation", Boolean(process.env.FAL_KEY), "Set FAL_KEY in .env.local"] as [string, boolean, string],
       ["AI Director (Claude)", Boolean(process.env.ANTHROPIC_API_KEY), "Set ANTHROPIC_API_KEY in .env.local"] as [string, boolean, string],

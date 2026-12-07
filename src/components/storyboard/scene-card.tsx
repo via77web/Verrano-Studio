@@ -51,7 +51,7 @@ export function SceneCard({ scene, index, job, selected, checked, aspect, onSele
         <div className="mt-0.5 text-[12px] text-ink-400 line-clamp-2 min-h-[2lh]">{scene.visual_description || scene.prompt || "No description"}</div>
         <div className="mt-2 flex flex-wrap items-center gap-1">
           {scene.camera.movement && <Badge>{CAMERA_LABELS[scene.camera.movement as CameraMovement] ?? scene.camera.movement}</Badge>}
-          {scene.mode === "image_to_video" && <Badge tone="brass">Image</Badge>}
+          {scene.mode === "image_to_video" && <Badge tone="brass">My media</Badge>}
           {job && (
             <Badge tone={statusTone(job.status)} title={job.error_message ?? job.stage ?? undefined}>
               {running && <span className="size-1.5 rounded-full bg-current pulse-dot" />}
