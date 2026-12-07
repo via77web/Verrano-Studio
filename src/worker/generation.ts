@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { getProvider } from "@/lib/providers/registry";
 import { devFfmpegArgs, devProviderAllowed } from "@/lib/providers/dev";
+import { localFfmpegArgs, type LocalMedia } from "@/lib/providers/local";
 import { ProviderError, type GenerationInput } from "@/lib/providers/types";
 import { safeDownload } from "@/lib/security/safe-fetch";
 import { AspectRatioSchema } from "@/lib/domain/cinematic";
@@ -21,6 +22,7 @@ export const GenerationPayloadSchema = z.object({
     resolution: z.enum(["720p", "1080p", "4k"]),
     generateAudio: z.boolean(),
     seed: z.number().int().optional(),
+    motion: z.string().optional(),
   }),
   firstFrameAssetId: z.string().uuid().nullable(),
   lastFrameAssetId: z.string().uuid().nullable(),
@@ -102,6 +104,30 @@ export async function processGenerationJob(ctx: WorkerContext, job: GenerationJo
     if (job.timeout_at && new Date(job.timeout_at).getTime() < Date.now()) {
       if (job.provider_request_id) await provider.cancel(job.provider_request_id, job.model_id).catch(() => undefined);
       return fail(ctx, job, "failed", "timeout", "The provider did not finish in time. No charge was made.");
+    }
+
+    // Free clips from the user's own photos and footage: run FFmpeg here.
+    if (provider.id === "local") {
+      if (!payload.firstFrameAssetId) return fail(ctx, job, "failed", "missing_image", "Add a photo or clip to this scene first.");
+      await update(ctx, job.id, { status: "generating", stage: "Making your clip on this computer", submitted_at: new Date().toISOString() });
+      const dir = await mkdtemp(join(tmpdir(), "gen-"));
+      try {
+        const fetchMedia = async (assetId: string, name: string): Promise<LocalMedia> => {
+          const { data } = await ctx.db.from("media_assets").select("storage_path, workspace_id, kind").eq("id", assetId).single();
+          if (!data || data.workspace_id !== job.workspace_id) throw new ProviderError("Photo or clip not found. It may have been deleted.", "permanent", "missing_image");
+          const path = join(dir, name);
+          await downloadTo(ctx.db, data.storage_path, path);
+          return { path, isVideo: data.kind === "video" };
+        };
+        const first = await fetchMedia(payload.firstFrameAssetId, "first");
+        const last = payload.lastFrameAssetId ? await fetchMedia(payload.lastFrameAssetId, "last") : undefined;
+        const out = join(dir, "out.mp4");
+        await run("ffmpeg", localFfmpegArgs(payload.input as GenerationInput, out, first, last), { timeoutMs: 300_000 });
+        await ingest(ctx, job, payload, out, { not_ai: true, own_media: true });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+      return;
     }
 
     // Local development provider: run FFmpeg here.

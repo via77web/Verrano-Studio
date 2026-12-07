@@ -56,9 +56,17 @@ export async function prepareScenes(
   const bible = (project.visual_bible ?? {}) as VisualBible;
   const plan = (project.plan ?? {}) as { style?: VisualStyle };
 
+  const frameIds = (scenes as SceneRow[]).flatMap((s) => [s.first_frame_asset_id, s.last_frame_asset_id]).filter((x): x is string => Boolean(x));
+  const videoFrames = new Set<string>();
+  if (frameIds.length) {
+    const { data: kinds, error: kErr } = await supabase.from("media_assets").select("id, kind").in("id", frameIds);
+    if (kErr) dbError(kErr);
+    for (const k of kinds ?? []) if (k.kind === "video") videoFrames.add(k.id as string);
+  }
+
   return (scenes as SceneRow[]).map((scene) => {
     if (scene.mode === "image_to_video" && !scene.first_frame_asset_id) {
-      throw new ApiError(400, `Scene ${scene.position + 1} ("${scene.title}") is image-to-video but has no first frame image.`, "missing_image");
+      throw new ApiError(400, `Scene ${scene.position + 1} ("${scene.title}") needs a photo or clip. Open the scene and add one.`, "missing_image");
     }
     const camera = CameraSchema.partial().safeParse(scene.camera);
     let route: RouteChoice;
@@ -71,6 +79,10 @@ export async function prepareScenes(
       }, candidates);
     } catch (e) {
       throw new ApiError(400, `Scene ${scene.position + 1}: ${(e as Error).message}`, "no_route");
+    }
+    const usesClip = [scene.first_frame_asset_id, scene.last_frame_asset_id].some((id) => id && videoFrames.has(id));
+    if (usesClip && !route.model.localOnly) {
+      throw new ApiError(400, `Scene ${scene.position + 1} ("${scene.title}") uses a video clip, which only the free "Photo and clip motion" model can use. Pick that model or use a photo.`, "clip_needs_local");
     }
     const { prompt, negativePrompt } = buildGenerationPrompt({
       basePrompt: scene.prompt || scene.visual_description,
@@ -86,7 +98,7 @@ export async function prepareScenes(
     const provider = getProvider(route.model.providerId);
     const input = {
       modelId: route.model.modelId, prompt, negativePrompt, durationS: route.generatedDurationS, aspectRatio: aspect,
-      resolution: route.resolution, generateAudio: route.withAudio, ...(opts.seed !== undefined && route.model.seed ? { seed: opts.seed } : {}),
+      resolution: route.resolution, generateAudio: route.withAudio, motion: camera.success ? camera.data.movement : undefined, ...(opts.seed !== undefined && route.model.seed ? { seed: opts.seed } : {}),
     };
     const providerRequest = provider.buildRequest({
       ...input,

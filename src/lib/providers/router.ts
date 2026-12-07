@@ -60,6 +60,7 @@ export function routeScene(req: RouteRequest, candidates: Candidate[]): RouteCho
     // waste: generating seconds we will trim away
     score -= (choice.generatedDurationS - req.sceneDurationS) * choice.perSecondMicros;
     if (c.cap.devOnly) score -= 1e12; // only if nothing else is available
+    if (c.cap.localOnly) score -= 1e9; // own-media clips: chosen manually, or when no AI model fits
     return { c, score };
   }).sort((a, b) => b.score - a.score);
 
@@ -68,6 +69,7 @@ export function routeScene(req: RouteRequest, candidates: Candidate[]): RouteCho
     `${req.tier} tier`,
     req.wantAudio && best.cap.nativeAudio ? "native audio" : null,
     best.cap.devOnly ? "no AI provider configured: dev test pattern" : null,
+    best.cap.localOnly ? "your own photo or clip, made on this computer (free, not AI)" : null,
   ].filter((x): x is string => Boolean(x));
   return describe(best, req, reasons);
 }

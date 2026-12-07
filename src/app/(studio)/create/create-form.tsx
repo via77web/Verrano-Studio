@@ -18,8 +18,8 @@ const TIERS: { id: QualityTier; label: string; note: string }[] = [
 
 const ASPECT_NOTES: Record<AspectRatio, string> = { "16:9": "YouTube, cinematic", "9:16": "Reels, TikTok, Shorts", "1:1": "Social feed", "4:5": "Instagram, Facebook", "21:9": "Widescreen" };
 
-export function CreateForm({ brandKits, templates, directorAvailable, initialTemplate }: {
-  brandKits: { id: string; name: string }[]; templates: TemplateOption[]; directorAvailable: boolean; initialTemplate: string | null;
+export function CreateForm({ brandKits, templates, directorAvailable, initialTemplate, free = false }: {
+  brandKits: { id: string; name: string }[]; templates: TemplateOption[]; directorAvailable: boolean; initialTemplate: string | null; free?: boolean;
 }) {
   const router = useRouter();
   const init = templates.find((t) => t.slug === initialTemplate);
@@ -66,7 +66,7 @@ export function CreateForm({ brandKits, templates, directorAvailable, initialTem
         method: "POST",
         json: {
           name: name.trim() || "Untitled video", brief: brief.trim(), targetDurationS: duration, aspectRatio: aspect, qualityTier: tier,
-          brandKitId: brandKitId || null, spendLimitUsd: spendLimit === "" ? null : Number(spendLimit),
+          brandKitId: brandKitId || null, spendLimitUsd: free || spendLimit === "" ? null : Number(spendLimit),
           transformation: transform ? { structureLock, notes: transformNotes } : null,
         },
       });
@@ -86,13 +86,13 @@ export function CreateForm({ brandKits, templates, directorAvailable, initialTem
 
   return (
     <form onSubmit={submit} className="px-8 py-7 max-w-6xl">
-      <PageHeader title="Create video" description="Describe the idea. The AI Director turns it into a storyboard you can edit before any credits are spent."
+      <PageHeader title="Create video" description={free ? "Pick a template, then add your own photos and clips to each scene. Everything is made on this computer, for free." : "Describe the idea. The AI Director turns it into a storyboard you can edit before any credits are spent."}
         actions={<Button type="submit" variant="primary" loading={busy}>{source === "ai_director" ? "Direct storyboard" : "Build storyboard"}</Button>} />
       <div className="grid grid-cols-[1fr_340px] max-lg:grid-cols-1 gap-8">
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Storyboard source">
             {[
-              { id: "ai_director" as const, icon: Sparkles, title: "AI Director", body: directorAvailable ? "Creative concept, script, shots, camera and lighting from your brief." : "Needs ANTHROPIC_API_KEY on the server.", disabled: !directorAvailable },
+              { id: "ai_director" as const, icon: Sparkles, title: "AI Director", body: directorAvailable ? "Creative concept, script, shots, camera and lighting from your brief." : free ? "Not in the free version." : "Needs ANTHROPIC_API_KEY on the server.", disabled: !directorAvailable },
               { id: "template" as const, icon: LayoutTemplate, title: "Template", body: "A proven scene structure you fill in. No AI call.", disabled: false },
             ].map((o) => (
               <button type="button" key={o.id} role="radio" aria-checked={source === o.id} disabled={o.disabled} onClick={() => setSource(o.id)}
@@ -160,7 +160,7 @@ export function CreateForm({ brandKits, templates, directorAvailable, initialTem
             </div>
             <p className="mt-1 text-[12px] text-ink-500">{ASPECT_NOTES[aspect]}</p>
           </Field>
-          <Field label="Generation mode">
+          {!free && <Field label="Generation mode">
             <div className="space-y-1">
               {TIERS.map((t) => (
                 <label key={t.id} className={cn("flex items-center justify-between px-3 py-2 rounded-sm border cursor-pointer text-[13px]", tier === t.id ? "border-brass-500 bg-brass-500/5" : "border-ink-800 hover:border-ink-600")}>
@@ -169,7 +169,7 @@ export function CreateForm({ brandKits, templates, directorAvailable, initialTem
                 </label>
               ))}
             </div>
-          </Field>
+          </Field>}
           <Field label="Brand kit">
             <Select value={brandKitId} onChange={(e) => setBrandKitId(e.target.value)}>
               <option value="">None</option>
@@ -188,14 +188,18 @@ export function CreateForm({ brandKits, templates, directorAvailable, initialTem
                   <span><span className="text-ink-100">Structure Lock</span> — keep room geometry, windows, appliances, handles, furniture and camera composition; change only surfaces.</span>
                 </label>
                 <Textarea rows={3} value={transformNotes} onChange={(e) => setTransformNotes(e.target.value)} placeholder="Wrap the cabinet doors in matte charcoal woodgrain vinyl; worktops stay white." maxLength={2000} />
-                <p className="text-[12px] text-ink-500">Upload before/after photos on the storyboard to drive image-to-video shots.</p>
+                <p className="text-[12px] text-ink-500">{free ? "On the storyboard, add a before photo and an after photo to a scene. The after photo wipes in over the before." : "Upload before/after photos on the storyboard to drive image-to-video shots."}</p>
               </>
             )}
           </div>
-          <Field label="Project spending limit" hint="USD, blank for none">
-            <Input type="number" min={0} step="0.5" value={spendLimit} onChange={(e) => setSpendLimit(e.target.value)} />
-          </Field>
-          <p className="text-[12px] text-ink-500 flex gap-1.5"><Badge tone="brass">No spend yet</Badge>You approve the cost of each generation first.</p>
+          {free ? (
+            <p className="text-[12px] text-ink-500 flex gap-1.5"><Badge tone="brass">Free</Badge>No online services. Nothing is charged.</p>
+          ) : (<>
+            <Field label="Project spending limit" hint="USD, blank for none">
+              <Input type="number" min={0} step="0.5" value={spendLimit} onChange={(e) => setSpendLimit(e.target.value)} />
+            </Field>
+            <p className="text-[12px] text-ink-500 flex gap-1.5"><Badge tone="brass">No spend yet</Badge>You approve the cost of each generation first.</p>
+          </>)}
           {error && <Notice tone="err">{error}</Notice>}
         </aside>
       </div>

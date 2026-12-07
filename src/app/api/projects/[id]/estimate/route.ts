@@ -18,7 +18,7 @@ export const POST = route<{ id: string }>(async (req, { supabase, params }) => {
     ...est,
     perScene: prepared.map((p) => ({
       sceneId: p.scene.id, title: p.scene.title, model: p.route.model.displayName, modelId: p.route.model.modelId,
-      devOnly: Boolean(p.route.model.devOnly), generatedSeconds: p.route.generatedDurationS, sceneSeconds: p.scene.duration_ms / 1000,
+      devOnly: Boolean(p.route.model.devOnly), localOnly: Boolean(p.route.model.localOnly), generatedSeconds: p.route.generatedDurationS, sceneSeconds: p.scene.duration_ms / 1000,
       resolution: p.route.resolution, audio: p.route.withAudio, reframed: p.route.reframed, reasons: p.route.reasons,
       micros: p.estimateMicros, prompt: p.prompt, negativePrompt: p.negativePrompt,
     })),

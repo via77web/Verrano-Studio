@@ -6,9 +6,12 @@ import { createClient } from "@/lib/supabase/browser";
 import { Button } from "@/components/ui/primitives";
 
 export type UploadKind = "image" | "logo" | "video" | "audio";
-const ACCEPT: Record<UploadKind, string> = {
+/** "media" lets the person pick a photo or a clip; the real kind comes from the file. */
+type PickKind = UploadKind | "media";
+const ACCEPT: Record<PickKind, string> = {
   image: "image/png,image/jpeg,image/webp", logo: "image/png,image/jpeg,image/webp",
   video: "video/mp4,video/quicktime,video/webm", audio: "audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/x-wav",
+  media: "image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm",
 };
 
 export interface UploadOptions {
@@ -32,7 +35,7 @@ export async function uploadFile(file: File, o: UploadOptions): Promise<string> 
   return done.id;
 }
 
-export function UploadButton({ label = "Upload", onUploaded, ...o }: UploadOptions & { label?: string; onUploaded: (id: string) => void }) {
+export function UploadButton({ label = "Upload", onUploaded, kind, ...rest }: Omit<UploadOptions, "kind"> & { kind: PickKind; label?: string; onUploaded: (id: string) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -45,12 +48,13 @@ export function UploadButton({ label = "Upload", onUploaded, ...o }: UploadOptio
           setConfirmed(true); input.current?.click();
         }}><Upload className="size-3.5" />{label}</Button>
       </div>
-      <input ref={input} type="file" accept={ACCEPT[o.kind]} className="hidden" onChange={async (e) => {
+      <input ref={input} type="file" accept={ACCEPT[kind]} className="hidden" onChange={async (e) => {
         const f = e.target.files?.[0];
         e.target.value = "";
         if (!f) return;
         setBusy(true); setErr(null);
-        try { onUploaded(await uploadFile(f, o)); }
+        const real: UploadKind = kind === "media" ? (f.type.startsWith("video/") ? "video" : "image") : kind;
+        try { onUploaded(await uploadFile(f, { ...rest, kind: real })); }
         catch (x) { setErr(x instanceof ClientApiError ? x.message : (x as Error).message); }
         finally { setBusy(false); }
       }} />

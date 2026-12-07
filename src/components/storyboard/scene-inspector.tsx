@@ -87,7 +87,7 @@ export function SceneInspector({ scene, project, models, jobs, enhanceModes, dir
         <Field label="Mode">
           <Select value={draft.mode} onChange={(e) => { set("mode", e.target.value as typeof draft.mode); set("modelId", ""); }}>
             <option value="text_to_video">Text to video</option>
-            <option value="image_to_video">Image to video</option>
+            <option value="image_to_video">From my photo or clip</option>
           </Select>
         </Field>
       </div>
@@ -123,9 +123,11 @@ export function SceneInspector({ scene, project, models, jobs, enhanceModes, dir
         </Select>
       </Field>
 
-      {draft.mode === "image_to_video" && (
-        <FramePicker scene={scene} projectId={project.id} onSet={(k, id) => patch({ [k]: id })} />
-      )}
+      <FramePicker scene={scene} projectId={project.id} onSet={(k, id) => {
+        const toPhoto = Boolean(id) && k === "firstFrameAssetId" && scene.mode !== "image_to_video";
+        if (toPhoto) { set("mode", "image_to_video"); set("modelId", ""); }
+        void patch(toPhoto ? { [k]: id, mode: "image_to_video", modelId: null } : { [k]: id });
+      }} />
 
       {error && <Notice tone="err">{error}</Notice>}
       <div className="flex gap-2 sticky bottom-0 bg-ink-900/95 py-2 -mx-4 px-4 border-t border-ink-800">
@@ -186,19 +188,24 @@ function FramePicker({ scene, projectId, onSet }: { scene: SceneDTO; projectId: 
   const last = useAssetUrl(scene.last_frame_asset_id);
   return (
     <div className="grid grid-cols-2 gap-2">
-      {([["First frame", "firstFrameAssetId", first, scene.first_frame_asset_id], ["Last frame (optional)", "lastFrameAssetId", last, scene.last_frame_asset_id]] as const).map(([title, key, url, id]) => (
+      {([["Photo or clip (before)", "firstFrameAssetId", first, scene.first_frame_asset_id], ["After photo (optional, wipes in)", "lastFrameAssetId", last, scene.last_frame_asset_id]] as const).map(([title, key, url, id]) => (
         <div key={key} className="space-y-1">
           <div className="text-[11px] uppercase tracking-[0.06em] text-ink-300">{title}</div>
           <div className="aspect-video bg-ink-950 border border-ink-800 rounded-sm overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {url ? <img src={url} alt={title} className="size-full object-cover" /> : null}
+            {url && isVideoUrl(url) ? <video src={url} muted loop playsInline autoPlay className="size-full object-cover" aria-label={title} />
+              /* eslint-disable-next-line @next/next/no-img-element */
+              : url ? <img src={url} alt={title} className="size-full object-cover" /> : null}
           </div>
           <div className="flex gap-1">
-            <UploadButton kind="image" projectId={projectId} referenceRole={key === "firstFrameAssetId" ? "before" : "after"} label={id ? "Replace" : "Upload"} onUploaded={(aid) => onSet(key, aid)} />
+            <UploadButton kind="media" projectId={projectId} referenceRole={key === "firstFrameAssetId" ? "before" : "after"} label={id ? "Replace" : "Upload"} onUploaded={(aid) => onSet(key, aid)} />
             {id && <Button size="sm" variant="ghost" onClick={() => onSet(key, null)}>Clear</Button>}
           </div>
         </div>
       ))}
     </div>
   );
+}
+
+function isVideoUrl(url: string): boolean {
+  try { return /\.(mp4|mov|m4v|webm)$/i.test(new URL(url).pathname); } catch { return false; }
 }

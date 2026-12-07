@@ -24,6 +24,8 @@ export interface ModelCapabilities {
   qualityRank: number;
   /** True for non-AI development providers. Never selectable in production. */
   devOnly?: boolean;
+  /** Free, runs on this computer from the user's own media. Only auto-picked when nothing else fits. */
+  localOnly?: boolean;
 }
 
 export interface GenerationInput {
@@ -39,6 +41,8 @@ export interface GenerationInput {
   firstFrameUrl?: string;
   lastFrameUrl?: string;
   webhookUrl?: string;
+  /** Storyboard camera movement (used by local photo motion). */
+  motion?: string;
 }
 
 export type ProviderJobState = "queued" | "running" | "completed" | "failed";

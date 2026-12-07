@@ -7,7 +7,7 @@ describe("free local mode", () => {
     vi.stubEnv("FAL_KEY", "would-be-paid");
     vi.stubEnv("ANTHROPIC_API_KEY", "would-be-paid");
     const reg = await import("@/lib/providers/registry");
-    expect(reg.getProviders().map((p) => p.id)).toEqual(["dev"]);
+    expect(reg.getProviders().map((p) => p.id)).toEqual(["local", "dev"]);
     expect(reg.availableModelCapabilities().some((m) => m.providerId === "fal")).toBe(false);
     const dir = await import("@/lib/director/director");
     expect(dir.directorConfigured()).toBe(false);

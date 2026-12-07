@@ -6,7 +6,7 @@ import { Badge, Button, Notice } from "@/components/ui/primitives";
 
 interface Estimate {
   totalMicros: number; projectCommittedMicros: number; spendLimitMicros: number | null; balanceMicros: number;
-  perScene: { sceneId: string; title: string; model: string; devOnly: boolean; generatedSeconds: number; sceneSeconds: number; resolution: string; audio: boolean; reframed: boolean; reasons: string[]; micros: number; prompt: string }[];
+  perScene: { sceneId: string; title: string; model: string; devOnly: boolean; localOnly?: boolean; generatedSeconds: number; sceneSeconds: number; resolution: string; audio: boolean; reframed: boolean; reasons: string[]; micros: number; prompt: string }[];
 }
 
 /** Shows the exact estimate and asks for explicit approval before anything is queued. */
@@ -27,6 +27,7 @@ export function GenerateDialog({ projectId, sceneIds, onClose, onQueued }: { pro
 
   const overLimit = est && est.spendLimitMicros !== null && est.projectCommittedMicros + est.totalMicros > est.spendLimitMicros;
   const overBalance = est && est.totalMicros > est.balanceMicros;
+  const free = est !== null && est.totalMicros === 0;
 
   async function confirm() {
     if (!est) return;
@@ -40,7 +41,7 @@ export function GenerateDialog({ projectId, sceneIds, onClose, onQueued }: { pro
   return (
     <dialog ref={ref} onClose={onClose} className="m-auto w-[min(720px,92vw)] max-h-[85vh] rounded-md border border-ink-700 bg-ink-900 text-ink-100 p-0 backdrop:bg-black/60">
       <div className="px-5 py-4 border-b border-ink-800 flex items-center justify-between">
-        <h2 className="text-[15px] font-medium">Approve generation</h2>
+        <h2 className="text-[15px] font-medium">{free ? "Make clips" : "Approve generation"}</h2>
         <button className="text-ink-400 hover:text-ink-100 text-[13px]" onClick={() => ref.current?.close()}>Close</button>
       </div>
       <div className="px-5 py-4 space-y-4 overflow-auto max-h-[60vh] scroll-quiet">
@@ -59,17 +60,18 @@ export function GenerateDialog({ projectId, sceneIds, onClose, onQueued }: { pro
                     <td className="py-2 pr-3">
                       <div>{s.model}</div>
                       <div className="flex flex-wrap gap-1 mt-1">
-                        {s.devOnly && <Badge tone="warn">not AI</Badge>}<Badge>{s.resolution}</Badge>{s.audio && <Badge tone="brass">audio</Badge>}{s.reframed && <Badge tone="warn" title="Model cannot produce this aspect ratio natively; centre-cropped at render">reframed</Badge>}
+                        {s.devOnly && <Badge tone="warn">test pattern</Badge>}{s.localOnly && <Badge tone="ok">your media</Badge>}<Badge>{s.resolution}</Badge>{s.audio && <Badge tone="brass">audio</Badge>}{s.reframed && <Badge tone="warn" title="Model cannot produce this aspect ratio natively; centre-cropped at render">reframed</Badge>}
                       </div>
                     </td>
                     <td className="py-2 timecode text-ink-300">{s.generatedSeconds}s{s.generatedSeconds > s.sceneSeconds && <span className="text-ink-500"> (uses {s.sceneSeconds}s)</span>}</td>
-                    <td className="py-2 text-right timecode">{formatMicros(s.micros)}</td>
+                    <td className="py-2 text-right timecode">{free ? "Free" : formatMicros(s.micros)}</td>
                   </tr>
                 ))}
               </tbody>
-              <tfoot><tr className="border-t border-ink-700"><td colSpan={3} className="pt-2 font-medium">Total estimate</td><td className="pt-2 text-right timecode font-medium text-brass-400">{formatMicros(est.totalMicros)}</td></tr></tfoot>
+              <tfoot><tr className="border-t border-ink-700"><td colSpan={3} className="pt-2 font-medium">Total</td><td className="pt-2 text-right timecode font-medium text-brass-400">{free ? "Free" : formatMicros(est.totalMicros)}</td></tr></tfoot>
             </table>
             <button className="text-[12px] text-ink-400 hover:text-ink-100" onClick={() => setShowPrompts((v) => !v)}>{showPrompts ? "Hide" : "Show"} final prompts</button>
+            {free ? <p className="text-[12px] text-ink-400">Made on this computer from your own media. Scenes marked “test pattern” have no photo or clip yet: add one in the scene to use your own footage.</p> : <>
             <div className="grid grid-cols-3 gap-px bg-ink-800 border border-ink-800 rounded-sm text-[12px]">
               <div className="bg-ink-900 px-3 py-2"><div className="text-ink-400">Credits available</div><div className="timecode text-ink-100">{formatMicros(est.balanceMicros)}</div></div>
               <div className="bg-ink-900 px-3 py-2"><div className="text-ink-400">Project so far</div><div className="timecode text-ink-100">{formatMicros(est.projectCommittedMicros)}</div></div>
@@ -78,6 +80,7 @@ export function GenerateDialog({ projectId, sceneIds, onClose, onQueued }: { pro
             <p className="text-[12px] text-ink-400">Credits are reserved now and charged only for clips that complete. Failed or cancelled clips are refunded automatically. Prices come from the model catalogue (verified dates on the AI Models page).</p>
             {overLimit && <Notice tone="warn">This exceeds the project spending limit. Raise it in the plan panel first.</Notice>}
             {overBalance && <Notice tone="warn">Not enough credits. Ask an administrator to add credits.</Notice>}
+            </>}
           </>
         )}
         {error && <Notice tone="err">{error}</Notice>}
@@ -85,7 +88,7 @@ export function GenerateDialog({ projectId, sceneIds, onClose, onQueued }: { pro
       <div className="px-5 py-3 border-t border-ink-800 flex justify-end gap-2">
         <Button variant="ghost" onClick={() => ref.current?.close()}>Cancel</Button>
         <Button variant="primary" disabled={!est || Boolean(overLimit) || Boolean(overBalance)} loading={busy} onClick={confirm}>
-          Approve {est ? formatMicros(est.totalMicros) : ""} and generate
+          {free ? "Make clips" : <>Approve {est ? formatMicros(est.totalMicros) : ""} and generate</>}
         </Button>
       </div>
     </dialog>

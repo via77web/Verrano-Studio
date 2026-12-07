@@ -11,7 +11,7 @@ async function loadScene(supabase: SupabaseClient, id: string) {
   return data;
 }
 
-async function assertAssetsInWorkspace(supabase: SupabaseClient, projectId: string, assetIds: (string | null | undefined)[]) {
+async function assertAssetsInWorkspace(supabase: SupabaseClient, projectId: string, assetIds: (string | null | undefined)[], clipIds: (string | null | undefined)[] = []) {
   const ids = assetIds.filter((x): x is string => Boolean(x));
   if (!ids.length) return;
   const { data: project } = await supabase.from("projects").select("workspace_id").eq("id", projectId).single();
@@ -19,7 +19,8 @@ async function assertAssetsInWorkspace(supabase: SupabaseClient, projectId: stri
   for (const id of ids) {
     const a = data?.find((x) => x.id === id);
     if (!a || a.workspace_id !== project?.workspace_id) throw new ApiError(400, "Reference asset not found in this workspace");
-    if (a.kind !== "image" && a.kind !== "logo") throw new ApiError(400, "First/last frames must be images");
+    const clipOk = a.kind === "video" && clipIds.includes(id);
+    if (a.kind !== "image" && a.kind !== "logo" && !clipOk) throw new ApiError(400, "Scene media must be a photo or a video clip");
   }
 }
 
@@ -31,7 +32,7 @@ export const PATCH = route<{ id: string }>(async (req, { supabase, params }) => 
     const total = (others ?? []).reduce((a, s) => a + (s.id === scene.id ? b.durationMs! : s.duration_ms), 0);
     if (total > 60_000) throw new ApiError(400, `The storyboard would be ${(total / 1000).toFixed(1)} s. The maximum is 60 s.`, "over_duration");
   }
-  await assertAssetsInWorkspace(supabase, scene.project_id, [b.firstFrameAssetId, b.lastFrameAssetId, ...(b.referenceAssetIds ?? [])]);
+  await assertAssetsInWorkspace(supabase, scene.project_id, [b.firstFrameAssetId, b.lastFrameAssetId, ...(b.referenceAssetIds ?? [])], [b.firstFrameAssetId, b.lastFrameAssetId]);
   if (b.selectedVariationId) {
     const { data: v } = await supabase.from("scene_variations").select("scene_id").eq("id", b.selectedVariationId).maybeSingle();
     if (v?.scene_id !== scene.id) throw new ApiError(400, "That variation belongs to another scene");
