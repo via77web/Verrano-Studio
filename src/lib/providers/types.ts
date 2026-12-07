@@ -26,6 +26,10 @@ export interface ModelCapabilities {
   devOnly?: boolean;
   /** Free, runs on this computer from the user's own media. Only auto-picked when nothing else fits. */
   localOnly?: boolean;
+  /** Runs on this computer (free, no network). */
+  onDevice?: boolean;
+  /** Only used when picked by hand on the scene (or when nothing else fits). */
+  manualOnly?: boolean;
 }
 
 export interface GenerationInput {

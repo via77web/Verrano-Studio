@@ -5,10 +5,29 @@ import { z } from "zod";
 import { getProvider } from "@/lib/providers/registry";
 import { devFfmpegArgs, devProviderAllowed } from "@/lib/providers/dev";
 import { localFfmpegArgs, type LocalMedia } from "@/lib/providers/local";
+import { ltxArgs, ltxBinary, ltxDir } from "@/lib/providers/ltx";
 import { ProviderError, type GenerationInput } from "@/lib/providers/types";
 import { safeDownload } from "@/lib/security/safe-fetch";
 import { AspectRatioSchema } from "@/lib/domain/cinematic";
 import { probe, run } from "./ffmpeg/probe";
+import { spawn } from "node:child_process";
+
+/** Run a long local command (the AI model) in its own folder, keeping the tail of its output for errors. */
+function runIn(cmd: string, args: string[], cwd: string, timeoutMs: number): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(cmd, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+    let tail = "";
+    const keep = (d: Buffer) => { tail = (tail + d.toString()).slice(-4000); };
+    child.stdout.on("data", keep); child.stderr.on("data", keep);
+    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    child.on("error", (e) => { clearTimeout(timer); reject(new ProviderError(`Could not start the AI model: ${e.message}`, "permanent", "ltx_start")); });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      if (code === 0) resolve();
+      else reject(new ProviderError(`The AI model stopped (${code ?? signal}). ${/memory|Metal|OOM/i.test(tail) ? "It ran out of memory: close other apps or use a shorter clip." : ""} ${tail.trim().split("\n").slice(-3).join(" ")}`.trim(), "permanent", "ltx_failed"));
+    });
+  });
+}
 import { downloadTo, signedUrl, uploadFile, type WorkerContext } from "./context";
 
 /** What the API stores in generation_jobs.request_payload (no secrets, no signed URLs). */
@@ -124,6 +143,37 @@ export async function processGenerationJob(ctx: WorkerContext, job: GenerationJo
         const out = join(dir, "out.mp4");
         await run("ffmpeg", localFfmpegArgs(payload.input as GenerationInput, out, first, last), { timeoutMs: 300_000 });
         await ingest(ctx, job, payload, out, { not_ai: true, own_media: true });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+      return;
+    }
+
+    // Open-source AI on this Mac (LTX via MLX): run the CLI here, then fit the clip to the scene.
+    if (provider.id === "ltx") {
+      const bin = ltxBinary();
+      if (!bin || !provider.isConfigured()) return fail(ctx, job, "failed", "not_configured", "The on-Mac AI model is not installed. Set VERRANO_LTX_DIR in .env.local.");
+      await update(ctx, job.id, { status: "generating", stage: "AI is making this clip on your Mac (a few minutes)", submitted_at: new Date().toISOString() });
+      const dir = await mkdtemp(join(tmpdir(), "ltx-"));
+      try {
+        const frame = async (assetId: string | null, name: string): Promise<string | undefined> => {
+          if (!assetId) return undefined;
+          const { data } = await ctx.db.from("media_assets").select("storage_path, workspace_id, kind").eq("id", assetId).single();
+          if (!data || data.workspace_id !== job.workspace_id) throw new ProviderError("Photo not found. It may have been deleted.", "permanent", "missing_image");
+          if (data.kind === "video") throw new ProviderError("The AI model needs a photo, not a video clip.", "permanent", "clip_not_supported");
+          const p = join(dir, name);
+          await downloadTo(ctx.db, data.storage_path, p);
+          return p;
+        };
+        const first = await frame(payload.firstFrameAssetId, "first.png");
+        const last = await frame(payload.lastFrameAssetId, "last.png");
+        const raw = join(dir, "raw.mp4");
+        const input = payload.input as GenerationInput;
+        await runIn(bin, ltxArgs(input, raw, { first, last }), ltxDir()!, 45 * 60_000);
+        // Scale/crop to the scene frame, 30 fps, and hold the last frame if the scene is longer.
+        const out = join(dir, "out.mp4");
+        await run("ffmpeg", localFfmpegArgs(input, out, { path: raw, isVideo: true }), { timeoutMs: 300_000 });
+        await ingest(ctx, job, payload, out, { ai_on_device: true, engine: "ltx-2-mlx" });
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

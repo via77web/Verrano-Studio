@@ -120,7 +120,7 @@ export function SceneInspector({ scene, project, models, jobs, enhanceModes, dir
       <Field label="Locked elements" hint="comma separated"><Input value={draft.lockedElements} onChange={(e) => set("lockedElements", e.target.value)} placeholder="window positions, tap, cabinet handles" /></Field>
       <Field label="Model">
         <Select value={draft.modelId} onChange={(e) => set("modelId", e.target.value)}>
-          <option value="">Automatic ({project.quality_tier})</option>
+          <option value="">{free ? (draft.mode === "image_to_video" ? "Automatic (your photo or clip)" : "Automatic (AI on this Mac if installed)") : `Automatic (${project.quality_tier})`}</option>
           {eligibleModels.map((m) => <option key={m.id} value={m.id}>{m.name} · {m.durations.join("/")}s{m.devOnly ? " · not AI" : ""}</option>)}
         </Select>
       </Field>

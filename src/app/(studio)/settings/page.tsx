@@ -1,3 +1,4 @@
+import { LtxProvider } from "@/lib/providers/ltx";
 import { execFileSync } from "node:child_process";
 import { requireSession } from "@/lib/session";
 import { devProviderAllowed } from "@/lib/providers/dev";
@@ -25,7 +26,8 @@ export default async function SettingsPage() {
       ["fal.ai video generation", Boolean(process.env.FAL_KEY), "Set FAL_KEY in .env.local"] as [string, boolean, string],
       ["AI Director (Claude)", Boolean(process.env.ANTHROPIC_API_KEY), "Set ANTHROPIC_API_KEY in .env.local"] as [string, boolean, string],
     ]),
-    ["Provider webhooks", Boolean(process.env.PUBLIC_WEBHOOK_BASE_URL), "Optional: the worker polls fal.ai when no public URL is set"],
+    ["AI video on this Mac (LTX, free)", new LtxProvider().isConfigured(), "Optional: install ltx-2-mlx and set VERRANO_LTX_DIR in .env.local"],
+    ...(freeLocalMode() ? [] : [["Provider webhooks", Boolean(process.env.PUBLIC_WEBHOOK_BASE_URL), "Optional: the worker polls fal.ai when no public URL is set"] as [string, boolean, string]]),
     ["Test pattern provider (not AI)", devProvider, "Development only: ENABLE_DEV_TEST_PROVIDER=true"],
   ];
   return (

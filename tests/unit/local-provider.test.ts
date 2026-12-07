@@ -39,3 +39,34 @@ describe("routing with own media", () => {
     expect(routeScene({ ...req, tier: "custom", customModelId: "local/photo-motion" }, [...local, ...fal]).model.modelId).toBe("local/photo-motion");
   });
 });
+
+describe("LTX on-device AI", async () => {
+  const { LTX_MODELS, ltxArgs, ltxFrames, ltxSize } = await import("@/lib/providers/ltx");
+  const ltx: Candidate[] = LTX_MODELS.map((cap) => ({ cap, pricing: free }));
+  const local: Candidate[] = LOCAL_MODELS.map((cap) => ({ cap, pricing: free }));
+  const dev: Candidate[] = DEV_MODELS.map((cap) => ({ cap, pricing: free }));
+  it("uses the model's 8k+1 frame grid and caps clip length", () => {
+    expect(ltxFrames(4, 5)).toBe(97);
+    expect(ltxFrames(2, 5)).toBe(49);
+    expect(ltxFrames(9, 5)).toBe(121);
+    expect((ltxFrames(3, 5) - 1) % 8).toBe(0);
+  });
+  it("sizes are multiples of 32", () => {
+    for (const a of ["16:9", "9:16", "1:1", "4:5", "21:9"]) for (const q of ["fast", "hq"]) {
+      const { w, h } = ltxSize(a, q);
+      expect(w % 32 + h % 32).toBe(0);
+    }
+  });
+  it("builds the CLI call with first and last frames", () => {
+    const a = ltxArgs({ ...req, modelId: "ltx/ltx-2.3-image", prompt: "kitchen", durationS: 4, resolution: "1080p", generateAudio: false }, "/o.mp4", { first: "/a.png", last: "/b.png" });
+    expect(a.slice(0, 3)).toEqual(["generate", "--model", "dgrauet/ltx-2.3-mlx-q8"]);
+    expect(a).toContain("--low-ram");
+    expect(a.join(" ")).toContain("--image /a.png 0 1.0 guide --image /b.png last 1.0 guide");
+    expect(a.slice(-2)).toEqual(["-o", "/o.mp4"]);
+  });
+  it("free mode: AI replaces the test pattern for text scenes, photo motion stays the default for photos", () => {
+    expect(routeScene({ ...req, mode: "text_to_video" }, [...dev, ...local, ...ltx]).model.modelId).toBe("ltx/ltx-2.3");
+    expect(routeScene(req, [...dev, ...local, ...ltx]).model.modelId).toBe("local/photo-motion");
+    expect(routeScene({ ...req, tier: "custom", customModelId: "ltx/ltx-2.3-image" }, [...local, ...ltx]).model.modelId).toBe("ltx/ltx-2.3-image");
+  });
+});

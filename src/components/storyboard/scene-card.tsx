@@ -58,7 +58,7 @@ export function SceneCard({ scene, index, job, selected, checked, aspect, onSele
               {running ? job.stage ?? job.status : job.status}
             </Badge>
           )}
-          {job?.status === "completed" && job.actual_cost_micros !== null && <span className="timecode text-[11px] text-ink-500">{formatMicros(job.actual_cost_micros)}</span>}
+          {job?.status === "completed" && job.actual_cost_micros !== null && job.actual_cost_micros > 0 && <span className="timecode text-[11px] text-ink-500">{formatMicros(job.actual_cost_micros)}</span>}
           {scene.scene_variations.length > 1 && <span className="text-[11px] text-ink-500">{scene.scene_variations.length} takes</span>}
         </div>
       </button>
