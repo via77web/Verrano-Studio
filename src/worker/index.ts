@@ -12,6 +12,9 @@ const inFlight = new Set<Promise<unknown>>();
 const GEN_CONCURRENCY = Number(process.env.WORKER_GENERATION_CONCURRENCY ?? 4);
 const RENDER_CONCURRENCY = Number(process.env.WORKER_RENDER_CONCURRENCY ?? 1);
 let rendering = 0;
+/** Cloud mode: exit after this many idle seconds so the container stops billing (0 = run forever). */
+const EXIT_WHEN_IDLE_S = Number(process.env.WORKER_EXIT_WHEN_IDLE_S ?? 0);
+let lastWork = Date.now();
 
 function track<T>(p: Promise<T>) {
   inFlight.add(p);
@@ -25,6 +28,7 @@ async function generationLoop() {
       const { data, error } = await ctx.db.rpc("claim_generation_jobs", { p_worker: ctx.workerId, p_limit: GEN_CONCURRENCY, p_lease_seconds: 180 });
       if (error) throw new Error(error.message);
       const jobs = (data ?? []) as GenerationJobRow[];
+      if (jobs.length) lastWork = Date.now();
       await Promise.all(jobs.map((j) => track(processGenerationJob(ctx, j).catch((e) => ctx.log("error", "generation crash", { job: j.id, error: String(e) })))));
       if (jobs.length === 0) await sleep(2000);
     } catch (e) {
@@ -42,6 +46,7 @@ async function renderLoop() {
       if (error) throw new Error(error.message);
       const job = (data ?? [])[0] as RenderJobRow | undefined;
       if (!job) { await sleep(2000); continue; }
+      lastWork = Date.now();
       rendering++;
       track(processRenderJob(ctx, job).finally(() => { rendering--; }));
     } catch (e) {
@@ -68,3 +73,8 @@ process.on("SIGINT", () => void shutdown("SIGINT"));
 ctx.log("info", "worker started", { worker: ctx.workerId, dev_provider: process.env.ENABLE_DEV_TEST_PROVIDER === "true" });
 void generationLoop();
 void renderLoop();
+if (EXIT_WHEN_IDLE_S > 0) {
+  setInterval(() => {
+    if (inFlight.size === 0 && rendering === 0 && Date.now() - lastWork > EXIT_WHEN_IDLE_S * 1000) void shutdown("idle");
+  }, 5000);
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // VERRANO web app (Next.js via OpenNext). The FFmpeg/AI worker runs separately, see worker/ and DEPLOYMENT.md.
+  "name": "verrano-studio",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "verrano-studio" }],
+  "observability": { "enabled": true },
+  // Non-secret settings. Secrets (SUPABASE_SERVICE_ROLE_KEY, CLOUDFLARE_AI_TOKEN, FAL_KEY...) go in with `wrangler secret put`.
+  "vars": { "VERRANO_HOSTED": "true", "VERRANO_FREE_LOCAL": "false" }
+}

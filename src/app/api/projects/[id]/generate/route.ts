@@ -1,3 +1,4 @@
+import { wakeWorker } from "@/lib/wake-worker";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ApiError, dbError, json, parseBody, requireProject, route } from "@/lib/api";
@@ -40,5 +41,6 @@ export const POST = route<{ id: string }>(async (req, { supabase, params }) => {
     }
   }
   if (project.plan_status !== "approved") await supabase.from("projects").update({ plan_status: "approved" }).eq("id", project.id);
+  await wakeWorker();
   return json({ jobs }, { status: 202 });
 }, { limit: 20 });

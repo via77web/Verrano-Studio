@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "verrano-render",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": { "crons": ["* * * * *"] },
+  "containers": [
+    { "class_name": "RenderContainer", "scheduling_policy": "durable_object",
+      "images": { "base": { "dockerfile": "./Dockerfile", "build_context": "../.." } } }
+  ],
+  "durable_objects": { "bindings": [{ "name": "RENDER", "class_name": "RenderContainer" }] },
+  "exports": { "RenderContainer": { "type": "durable-object", "storage": "sqlite" } },
+  "observability": { "enabled": true }
+  // Secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, WAKE_SECRET, CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_AI_TOKEN (wrangler secret put ... -c cloud/render/wrangler.jsonc)
+}

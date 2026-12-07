@@ -6,6 +6,7 @@ import { getProvider } from "@/lib/providers/registry";
 import { devFfmpegArgs, devProviderAllowed } from "@/lib/providers/dev";
 import { localFfmpegArgs, type LocalMedia } from "@/lib/providers/local";
 import { ltxArgs, ltxBinary, ltxDir } from "@/lib/providers/ltx";
+import { CloudflareAiProvider } from "@/lib/providers/cloudflare";
 import { ProviderError, type GenerationInput } from "@/lib/providers/types";
 import { safeDownload } from "@/lib/security/safe-fetch";
 import { AspectRatioSchema } from "@/lib/domain/cinematic";
@@ -174,6 +175,37 @@ export async function processGenerationJob(ctx: WorkerContext, job: GenerationJo
         const out = join(dir, "out.mp4");
         await run("ffmpeg", localFfmpegArgs(input, out, { path: raw, isVideo: true }), { timeoutMs: 300_000 });
         await ingest(ctx, job, payload, out, { ai_on_device: true, engine: "ltx-2-mlx" });
+      } finally {
+        await rm(dir, { recursive: true, force: true });
+      }
+      return;
+    }
+
+    // Cloudflare Workers AI: one synchronous call returns the video URL.
+    if (provider instanceof CloudflareAiProvider) {
+      await update(ctx, job.id, { status: "generating", stage: "Cloudflare AI is making this clip", submitted_at: new Date().toISOString(), submit_started_at: new Date().toISOString() });
+      const input: GenerationInput = {
+        ...(payload.input as GenerationInput),
+        firstFrameUrl: await assetUrl(ctx, job, payload.firstFrameAssetId),
+        lastFrameUrl: await assetUrl(ctx, job, payload.lastFrameAssetId),
+      };
+      let videoUrl: string;
+      try { videoUrl = await provider.generate(input); }
+      catch (e) {
+        // 429/5xx: Cloudflare refused before generating. Requeue with backoff; anything else fails and is refunded.
+        if (e instanceof ProviderError && e.kind === "recoverable" && job.attempts + 1 < job.max_attempts) {
+          await update(ctx, job.id, { status: "queued", stage: `Cloudflare busy, retrying (${e.code})`, submit_started_at: null,
+            attempts: job.attempts + 1, next_poll_at: at(backoffMs(job.attempts)) });
+          return;
+        }
+        throw e;
+      }
+      const dir = await mkdtemp(join(tmpdir(), "cf-"));
+      try {
+        const raw = join(dir, "raw.mp4");
+        const extra = (process.env.RESULT_HOST_ALLOWLIST ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+        await safeDownload(videoUrl, raw, { allowHosts: [...provider.allowedResultHosts, ...extra], maxBytes: MAX_RESULT_BYTES });
+        await ingest(ctx, job, payload, raw, { engine: "cloudflare-workers-ai" });
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

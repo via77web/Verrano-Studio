@@ -31,7 +31,28 @@ Not needed. The worker polls fal.ai with backoff. If you expose the app through 
 
 Everything lives in the Docker volumes of the local Supabase stack. `npx supabase stop` keeps data; `npx supabase stop --no-backup` or `npm run db:reset` wipes it.
 
-## Cloud (Phase 3, not set up yet)
+## Cloudflare + Supabase (hosted)
+
+Three parts: the web app on Cloudflare Workers (OpenNext), the FFmpeg/AI worker in a Cloudflare Container that only runs while there is work, and Supabase for the database, sign-in and file storage. AI clips use Cloudflare Workers AI (`lightricks/ltx-2-3-fast`, billed per second by Cloudflare; prices are in migration `20261208000200`).
+
+Needs: Workers Paid plan ($5/month, required for Containers), a Supabase project, Docker on the machine that deploys (Wrangler builds the container image).
+
+1. **Supabase**: `npx supabase link --project-ref <ref>` then `npx supabase db push` (applies all migrations, including the `media` bucket). Create your user by signing up once, then in Supabase → Authentication → Providers → Email turn **off** "Allow new users to sign up". Add the site URL (`https://verrano-studio.<subdomain>.workers.dev` or your domain) under Authentication → URL Configuration.
+2. **Render service** (`cloud/render`):
+   ```bash
+   for s in SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY WAKE_SECRET CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_AI_TOKEN; do npx wrangler secret put $s -c cloud/render/wrangler.jsonc; done
+   npx wrangler deploy -c cloud/render/wrangler.jsonc
+   ```
+   A cron checks Supabase every minute and starts the container only when jobs are queued; the worker exits after 90 idle seconds (`WORKER_EXIT_WHEN_IDLE_S`). Instance size defaults to `standard-2` (1 vCPU, 6 GiB).
+3. **Web app**: put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.production` (they are built into the page code), then
+   ```bash
+   for s in SUPABASE_SERVICE_ROLE_KEY CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_AI_TOKEN WAKE_SECRET RENDER_WAKE_URL; do npx wrangler secret put $s; done
+   npm run cf:deploy
+   ```
+   `RENDER_WAKE_URL` is `https://verrano-render.<subdomain>.workers.dev/wake`. `VERRANO_HOSTED=true` and `VERRANO_FREE_LOCAL=false` are set in `wrangler.jsonc`. The proxy runs as Node middleware, which OpenNext marks experimental.
+
+## Other hosts
+
 
 - **Supabase project**: `npx supabase link` then `npx supabase db push`. Create the `media` bucket via the migration (it is idempotent).
 - **Web**: Vercel or any Node host. Set the same environment variables; `NODE_ENV=production` disables the test-pattern provider.

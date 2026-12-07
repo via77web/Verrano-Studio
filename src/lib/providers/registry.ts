@@ -2,6 +2,7 @@ import { DevProvider, devProviderAllowed } from "./dev";
 import { FalProvider } from "./fal";
 import { LocalProvider } from "./local";
 import { LtxProvider } from "./ltx";
+import { CloudflareAiProvider } from "./cloudflare";
 import type { ModelCapabilities, VideoProvider } from "./types";
 import { freeLocalMode } from "@/lib/free-mode";
 
@@ -9,7 +10,7 @@ let providers: VideoProvider[] | null = null;
 
 export function getProviders(): VideoProvider[] {
   // Free local mode never constructs online providers, so no paid call is possible.
-  if (!providers) providers = freeLocalMode() ? [new LtxProvider(), new LocalProvider(), new DevProvider()] : [new FalProvider(), new LtxProvider(), new LocalProvider(), new DevProvider()];
+  if (!providers) providers = freeLocalMode() ? [new LtxProvider(), new LocalProvider(), new DevProvider()] : [new CloudflareAiProvider(), new FalProvider(), new LtxProvider(), new LocalProvider(), new DevProvider()];
   return providers;
 }
 

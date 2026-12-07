@@ -1,3 +1,4 @@
+import { wakeWorker } from "@/lib/wake-worker";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ApiError, dbError, json, parseBody, requireProject, route } from "@/lib/api";
@@ -27,5 +28,6 @@ export const POST = route<{ id: string }>(async (req, { supabase, params }) => {
     p_project: project.id, p_settings: b.settings, p_timeline: b.timeline, p_idempotency_key: `render:${b.requestKey}`,
   });
   if (error) dbError(error);
+  await wakeWorker();
   return json({ jobId: data }, { status: 202 });
 }, { limit: 20 });

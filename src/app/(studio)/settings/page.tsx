@@ -15,11 +15,17 @@ export default async function SettingsPage() {
   const devProvider = devProviderAllowed();
   let ffmpegOk = false;
   let textOk = false;
-  try {
+  const hosted = process.env.VERRANO_HOSTED === "true";
+  if (!hosted) try {
     execFileSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 5000 }); ffmpegOk = true;
     textOk = /\bdrawtext\b/.test(execFileSync("ffmpeg", ["-hide_banner", "-filters"], { encoding: "utf8", timeout: 5000 }));
   } catch { /* not installed */ }
-  const checks: [string, boolean, string][] = [
+  const checks: [string, boolean, string][] = hosted ? [
+    ["Video rendering (Cloudflare container)", Boolean(process.env.RENDER_WAKE_URL), "Set RENDER_WAKE_URL and WAKE_SECRET"],
+    ["Cloudflare AI video", Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_TOKEN), "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_AI_TOKEN"],
+    ["fal.ai video generation (optional)", Boolean(process.env.FAL_KEY), "Optional: set FAL_KEY"],
+    ["AI Director (Claude, optional)", Boolean(process.env.ANTHROPIC_API_KEY), "Optional: set ANTHROPIC_API_KEY"],
+  ] : [
     ["FFmpeg (needed to make and export videos)", ffmpegOk, "Install it: brew install ffmpeg-full, then restart VERRANO"],
     ["FFmpeg text support (on-screen text and captions)", textOk, "Install the full build: brew install ffmpeg-full, then restart VERRANO"],
     ...(freeLocalMode() ? [["Free local version: paid and online services are switched off", true, ""] as [string, boolean, string]] : [
