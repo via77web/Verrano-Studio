@@ -28,31 +28,42 @@ export function StoryboardStudio({ projectId, models, directorAvailable, enhance
   const [busy, setBusy] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const sourceTouched = useRef(false);
   const load = useCallback(async () => {
     try {
       const d = await api<StatusDTO>(`/api/projects/${projectId}/status`);
       setData(d);
+      // Start the re-direct picker on the template this storyboard was built from.
+      const slug = d.project.plan?.template_slug;
+      if (!sourceTouched.current && slug && templates.some((t) => t.slug === slug)) setRegenSource(slug);
       return d;
     } catch (e) {
       setError((e as Error).message);
       return null;
     }
-  }, [projectId]);
+  }, [projectId, templates]);
 
-  // poll: fast while jobs run, slow otherwise; resumes after the user leaves and comes back
+  // Poll: fast while jobs run, slow otherwise. refresh() reloads now and re-arms the same loop,
+  // so status keeps updating after the user approves a generation.
+  const tickRef = useRef<() => Promise<void>>(async () => {});
   useEffect(() => {
     let live = true;
+    let latest = 0;
     const tick = async () => {
+      if (timer.current) clearTimeout(timer.current);
+      const mine = ++latest;
       const d = await load();
-      if (!live) return;
+      if (!live || mine !== latest) return; // a newer tick owns the loop
+
       const running = d?.jobs.some((j) => ACTIVE.has(j.status));
       timer.current = setTimeout(tick, running ? 4000 : 20000);
     };
+    tickRef.current = tick;
     void tick();
     return () => { live = false; if (timer.current) clearTimeout(timer.current); };
   }, [load]);
 
-  const refresh = useCallback(async () => { if (timer.current) clearTimeout(timer.current); await load(); }, [load]);
+  const refresh = useCallback(() => tickRef.current(), []);
 
   const scenes = useMemo(() => data?.scenes ?? [], [data]);
   const totalMs = scenes.reduce((a, s) => a + s.duration_ms, 0);
@@ -110,7 +121,7 @@ export function StoryboardStudio({ projectId, models, directorAvailable, enhance
         {running > 0 && <Badge tone="info"><span className="size-1.5 rounded-full bg-info pulse-dot" />{running} generating</Badge>}
         <div className="ml-auto flex items-center gap-2">
           <span className="text-[12px] text-ink-400 hidden lg:inline">Spent on project <span className="timecode text-ink-200">{formatMicros(data.projectCommittedMicros)}</span>{project.spend_limit_micros !== null && <> of <span className="timecode">{formatMicros(project.spend_limit_micros)}</span></>}</span>
-          <Select value={regenSource} onChange={(e) => setRegenSource(e.target.value)} className="w-44 h-7 text-xs" aria-label="Storyboard source">
+          <Select value={regenSource} onChange={(e) => { sourceTouched.current = true; setRegenSource(e.target.value); }} className="w-44 h-7 text-xs" aria-label="Storyboard source">
             {directorAvailable && <option value="ai_director">AI Director</option>}
             {templates.map((t) => <option key={t.slug} value={t.slug}>Template: {t.name}</option>)}
           </Select>

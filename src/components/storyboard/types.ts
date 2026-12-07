@@ -22,7 +22,7 @@ export interface ProjectDTO {
 }
 export interface PlanDTO {
   concept: string; target_audience: string; objective: string; story_structure: string; visual_direction: string; style: string;
-  colour_grading: string; emotional_direction: string; sound_design: string; music_direction: string; call_to_action: string; source: string;
+  colour_grading: string; emotional_direction: string; sound_design: string; music_direction: string; call_to_action: string; source: string; template_slug?: string;
 }
 export interface StatusDTO {
   project: ProjectDTO; scenes: SceneDTO[]; jobs: JobDTO[];

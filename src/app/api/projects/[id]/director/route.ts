@@ -58,6 +58,8 @@ export const POST = route<{ id: string }>(async (req, { supabase, user, params }
     plan = finalisePlan(planFromTemplate(template, { subject: b.subject || project.name, brand: brand?.name, brief: project.brief, targetSeconds: project.target_duration_s }), project.target_duration_s, "template");
   }
 
+  if (template) plan = { ...plan, template_slug: template.slug };
+
   // Snapshot the previous storyboard before replacing it
   if ((count ?? 0) > 0) {
     const { data: oldScenes } = await supabase.from("scenes").select("*").eq("project_id", project.id).order("position");

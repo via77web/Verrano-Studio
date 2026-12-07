@@ -52,6 +52,8 @@ export const ProductionPlanSchema = DirectorOutputSchema.extend({
   scenes: z.array(PlanSceneSchema).min(1).max(24),
   target_duration_seconds: z.number().min(1).max(60),
   source: z.enum(["ai_director", "template"]),
+  /** Template the plan was built from (or structured by), if any. */
+  template_slug: z.string().max(80).optional(),
 });
 export type ProductionPlan = z.infer<typeof ProductionPlanSchema>;
 export type PlanScene = z.infer<typeof PlanSceneSchema>;
