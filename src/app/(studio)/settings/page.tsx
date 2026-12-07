@@ -1,4 +1,5 @@
 import { requireSession } from "@/lib/session";
+import { devProviderAllowed } from "@/lib/providers/dev";
 import { Badge, PageHeader, SectionTitle } from "@/components/ui/primitives";
 import { SettingsForm } from "./settings-form";
 
@@ -8,7 +9,7 @@ export default async function SettingsPage() {
   const { supabase, user, workspace, profile } = await requireSession();
   const { data: ws } = await supabase.from("workspaces").select("name").eq("id", workspace.id).maybeSingle();
   const { data: members } = await supabase.from("workspace_members").select("user_id, role").eq("workspace_id", workspace.id);
-  const devProvider = process.env.ENABLE_DEV_TEST_PROVIDER === "true" && process.env.NODE_ENV !== "production";
+  const devProvider = devProviderAllowed();
   const checks: [string, boolean, string][] = [
     ["fal.ai video generation", Boolean(process.env.FAL_KEY), "Set FAL_KEY in .env.local"],
     ["AI Director (Claude)", Boolean(process.env.ANTHROPIC_API_KEY), "Set ANTHROPIC_API_KEY in .env.local"],

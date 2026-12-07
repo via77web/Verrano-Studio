@@ -3,7 +3,7 @@
 set -uo pipefail
 
 REPO="__REPO__"
-URL="http://localhost:3000"
+URL="http://127.0.0.1:3000"
 LOGS="$HOME/Library/Logs/VERRANO"
 RUN="$HOME/Library/Application Support/VERRANO"
 mkdir -p "$LOGS" "$RUN"
@@ -43,11 +43,13 @@ npx supabase start -x realtime,imgproxy,studio,edge-runtime,logflare,vector,supa
 # 2. Web app (production build) and worker
 if ! listening; then
   [[ -d .next ]] || npm run build >> "$LOGS/web.log" 2>&1 || fail "Building the app failed. See web.log."
-  nohup npm run start -- -p 3000 >> "$LOGS/web.log" 2>&1 &
+  # VERRANO_LOCAL: this production server runs on this Mac only, so the free test provider may stay on.
+  # -H 127.0.0.1 keeps it off the local network.
+  VERRANO_LOCAL=true nohup npm run start -- -p 3000 -H 127.0.0.1 >> "$LOGS/web.log" 2>&1 &
   echo $! > "$RUN/web.pid"
 fi
 if ! alive worker; then
-  nohup npm run worker >> "$LOGS/worker.log" 2>&1 &
+  VERRANO_LOCAL=true nohup npm run worker >> "$LOGS/worker.log" 2>&1 &
   echo $! > "$RUN/worker.pid"
 fi
 

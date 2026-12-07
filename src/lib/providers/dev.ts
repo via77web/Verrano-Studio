@@ -4,7 +4,8 @@ import { ProviderError } from "./types";
 /**
  * DEVELOPMENT ONLY. Renders an FFmpeg test pattern (or a slow pan over the first-frame image)
  * so the pipeline can be exercised without paid API calls. It is not AI, costs nothing, is labelled
- * "not AI" everywhere, and is refused when NODE_ENV=production.
+ * "not AI" everywhere, and is refused in production builds unless VERRANO_LOCAL=true
+ * (set only by the Mac Dock launcher, which serves the app on this computer alone).
  */
 export const DEV_MODELS: ModelCapabilities[] = [
   {
@@ -22,7 +23,8 @@ export const DEV_MODELS: ModelCapabilities[] = [
 ];
 
 export function devProviderAllowed(): boolean {
-  return process.env.NODE_ENV !== "production" && process.env.ENABLE_DEV_TEST_PROVIDER === "true";
+  const localOnly = process.env.NODE_ENV !== "production" || process.env.VERRANO_LOCAL === "true";
+  return localOnly && process.env.ENABLE_DEV_TEST_PROVIDER === "true";
 }
 
 const SIZES: Record<string, Record<string, string>> = {
