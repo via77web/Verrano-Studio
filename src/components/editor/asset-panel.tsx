@@ -8,7 +8,7 @@ import { timelineDurationMs } from "@/lib/domain/timeline";
 import { MAX_TIMELINE_MS } from "@/lib/domain/cinematic";
 import { addClipToTrack, makeAudioClipAt, makeOverlayClip, makeVideoClip, useEditor } from "./store";
 
-interface Asset { id: string; kind: string; origin: string; duration_ms: number | null; original_filename: string | null; generation_metadata: { prompt?: string; not_ai?: boolean } | null; created_at: string }
+interface Asset { id: string; kind: string; origin: string; duration_ms: number | null; original_filename: string | null; generation_metadata: { prompt?: string; not_ai?: boolean; own_media?: boolean } | null; created_at: string }
 
 export function AssetPanel({ projectId }: { projectId: string }) {
   const [assets, setAssets] = useState<Asset[]>([]);
@@ -69,7 +69,7 @@ function AssetRow({ a, onAdd }: { a: Asset; onAdd: () => void }) {
       </div>
       <div className="min-w-0 flex-1 text-[12px]">
         <div className="truncate text-ink-200">{a.original_filename ?? a.generation_metadata?.prompt?.slice(0, 60) ?? a.kind}</div>
-        <div className="text-ink-500 timecode">{a.origin}{a.duration_ms ? ` · ${(a.duration_ms / 1000).toFixed(1)}s` : ""}{a.generation_metadata?.not_ai ? " · not AI" : ""}</div>
+        <div className="text-ink-500 timecode">{a.origin}{a.duration_ms ? ` · ${(a.duration_ms / 1000).toFixed(1)}s` : ""}{a.generation_metadata?.own_media ? " · your media" : a.generation_metadata?.not_ai ? " · test pattern" : ""}</div>
       </div>
       <button onClick={onAdd} aria-label="Add to timeline" title="Add to timeline" className="p-1.5 rounded-sm text-ink-300 hover:text-ink-100 hover:bg-ink-800"><Plus className="size-4" /></button>
     </li>

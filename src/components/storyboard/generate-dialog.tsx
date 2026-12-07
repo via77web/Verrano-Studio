@@ -71,7 +71,10 @@ export function GenerateDialog({ projectId, sceneIds, onClose, onQueued }: { pro
               <tfoot><tr className="border-t border-ink-700"><td colSpan={3} className="pt-2 font-medium">Total</td><td className="pt-2 text-right timecode font-medium text-brass-400">{free ? "Free" : formatMicros(est.totalMicros)}</td></tr></tfoot>
             </table>
             <button className="text-[12px] text-ink-400 hover:text-ink-100" onClick={() => setShowPrompts((v) => !v)}>{showPrompts ? "Hide" : "Show"} final prompts</button>
-            {free ? <p className="text-[12px] text-ink-400">Made on this computer from your own media. Scenes marked “test pattern” have no photo or clip yet: add one in the scene to use your own footage.</p> : <>
+            {free ? <>
+              <p className="text-[12px] text-ink-400">Made on this computer from your own media, free.</p>
+              {est.perScene.some((s) => s.devOnly) && <Notice tone="warn">{est.perScene.filter((s) => s.devOnly).length} scene(s) have no photo or clip and will be coloured test patterns. Close this, open those scenes and press Upload.</Notice>}
+            </> : <>
             <div className="grid grid-cols-3 gap-px bg-ink-800 border border-ink-800 rounded-sm text-[12px]">
               <div className="bg-ink-900 px-3 py-2"><div className="text-ink-400">Credits available</div><div className="timecode text-ink-100">{formatMicros(est.balanceMicros)}</div></div>
               <div className="bg-ink-900 px-3 py-2"><div className="text-ink-400">Project so far</div><div className="timecode text-ink-100">{formatMicros(est.projectCommittedMicros)}</div></div>

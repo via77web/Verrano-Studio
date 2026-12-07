@@ -125,6 +125,9 @@ export function SceneInspector({ scene, project, models, jobs, enhanceModes, dir
         </Select>
       </Field>
 
+      {free && draft.mode === "text_to_video" && !eligibleModels.some((m) => !m.devOnly) && (
+        <Notice tone="warn">This scene has no photo or clip, so it will be a coloured test pattern. Upload a photo or clip below.</Notice>
+      )}
       <FramePicker scene={scene} projectId={project.id} onSet={(k, id) => {
         const toPhoto = Boolean(id) && k === "firstFrameAssetId" && scene.mode !== "image_to_video";
         if (toPhoto) { set("mode", "image_to_video"); set("modelId", ""); }
@@ -152,7 +155,7 @@ export function SceneInspector({ scene, project, models, jobs, enhanceModes, dir
 
 function Take({ v, job, selected, onChanged, onError }: { v: VariationDTO; job?: JobDTO; selected: boolean; onChanged: () => void; onError: (m: string) => void }) {
   const url = useAssetUrl(v.asset_id);
-  const meta = v.media_assets?.generation_metadata as { native_resolution?: string; not_ai?: boolean; reframed_at_render?: boolean } | null;
+  const meta = v.media_assets?.generation_metadata as { native_resolution?: string; not_ai?: boolean; own_media?: boolean; reframed_at_render?: boolean } | null;
   const active = job && ["queued", "preparing", "generating", "processing"].includes(job.status);
   async function review(review: "approved" | "rejected", select = false) {
     try { await api(`/api/variations/${v.id}`, { method: "PATCH", json: { review, select } }); onChanged(); }
@@ -168,7 +171,7 @@ function Take({ v, job, selected, onChanged, onError }: { v: VariationDTO; job?:
           {job && <Badge tone={statusTone(job.status)}>{active ? job.stage ?? job.status : job.status}</Badge>}
           {selected && <Badge tone="brass">In timeline</Badge>}
           {v.review !== "pending" && <Badge tone={v.review === "approved" ? "ok" : "err"}>{v.review}</Badge>}
-          {meta?.not_ai && <Badge tone="warn">Test pattern · not AI</Badge>}
+          {meta?.own_media ? <Badge tone="ok">Your photo or clip</Badge> : meta?.not_ai ? <Badge tone="warn">Test pattern · not AI</Badge> : null}
           {meta?.native_resolution && <Badge title="Native generation resolution">{meta.native_resolution}</Badge>}
           {meta?.reframed_at_render && <Badge tone="warn" title="Generated at the nearest native ratio and centre-cropped at render">Reframed</Badge>}
         </div>
