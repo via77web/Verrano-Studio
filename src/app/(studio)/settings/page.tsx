@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { requireSession } from "@/lib/session";
 import { devProviderAllowed } from "@/lib/providers/dev";
 import { Badge, PageHeader, SectionTitle } from "@/components/ui/primitives";
@@ -10,7 +11,10 @@ export default async function SettingsPage() {
   const { data: ws } = await supabase.from("workspaces").select("name").eq("id", workspace.id).maybeSingle();
   const { data: members } = await supabase.from("workspace_members").select("user_id, role").eq("workspace_id", workspace.id);
   const devProvider = devProviderAllowed();
+  let ffmpegOk = false;
+  try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 5000 }); ffmpegOk = true; } catch { /* not installed */ }
   const checks: [string, boolean, string][] = [
+    ["FFmpeg (needed to make and export videos)", ffmpegOk, "Install it: brew install ffmpeg, then restart VERRANO"],
     ["fal.ai video generation", Boolean(process.env.FAL_KEY), "Set FAL_KEY in .env.local"],
     ["AI Director (Claude)", Boolean(process.env.ANTHROPIC_API_KEY), "Set ANTHROPIC_API_KEY in .env.local"],
     ["Provider webhooks", Boolean(process.env.PUBLIC_WEBHOOK_BASE_URL), "Optional: the worker polls fal.ai when no public URL is set"],
