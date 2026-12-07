@@ -1,6 +1,6 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 import { ExportSettingsSchema, TimelineSchema } from "@/lib/domain/timeline";
 import { buildRenderGraph, type ProbedAsset } from "./ffmpeg/graph";
 import { probe, run, validateExport } from "./ffmpeg/probe";
@@ -60,7 +60,10 @@ export async function processRenderJob(ctx: WorkerContext, job: RenderJobRow): P
     }
 
     const out = join(dir, "export.mp4");
-    const graph = buildRenderGraph({ timeline, settings, assets, fontFile: ctx.fontFile, workDir: dir, outPath: out, watermarkAssetId, watermark });
+    // Copy the font under a plain name: system fonts such as "Arial Bold.ttf" contain spaces that drawtext refuses.
+    const fontFile = join(dir, `font${extname(ctx.fontFile).toLowerCase() || ".ttf"}`);
+    await copyFile(ctx.fontFile, fontFile);
+    const graph = buildRenderGraph({ timeline, settings, assets, fontFile, workDir: dir, outPath: out, watermarkAssetId, watermark });
     for (const f of graph.textFiles) await writeFile(f.path, f.content, "utf8");
 
     await setStage(ctx, job.id, "Rendering with FFmpeg");
