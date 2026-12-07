@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { DirectorOutputSchema, finalisePlan, type ProductionPlan } from "@/lib/domain/plan";
 import type { AspectRatio } from "@/lib/domain/cinematic";
+import { freeLocalMode } from "@/lib/free-mode";
 
 export const DIRECTOR_MODEL = "claude-opus-5-5";
 
@@ -17,7 +18,7 @@ export class DirectorError extends Error {
 }
 
 export function directorConfigured(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return !freeLocalMode() && Boolean(process.env.ANTHROPIC_API_KEY);
 }
 
 export interface DirectorBrief {
@@ -74,6 +75,7 @@ export interface DirectorRun {
 }
 
 export async function runDirector(b: DirectorBrief, client?: Anthropic): Promise<DirectorRun> {
+  if (freeLocalMode() && !client) throw new DirectorError("The AI Director is switched off in the free local version. Start from a template.", "not_configured");
   if (!directorConfigured() && !client) throw new DirectorError("The AI Director needs ANTHROPIC_API_KEY. Start from a template instead, or add the key.", "not_configured");
   const anthropic = client ?? new Anthropic();
   let response;
@@ -115,6 +117,7 @@ export const ENHANCE_MODES = {
 export type EnhanceMode = keyof typeof ENHANCE_MODES;
 
 export async function enhancePrompt(prompt: string, mode: EnhanceMode, modelHint: string, client?: Anthropic): Promise<{ prompt: string; costMicros: number }> {
+  if (freeLocalMode() && !client) throw new DirectorError("Prompt enhancement is switched off in the free local version.", "not_configured");
   if (!directorConfigured() && !client) throw new DirectorError("Prompt enhancement needs ANTHROPIC_API_KEY.", "not_configured");
   const anthropic = client ?? new Anthropic();
   const response = await anthropic.messages.create({

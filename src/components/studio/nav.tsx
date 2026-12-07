@@ -22,9 +22,10 @@ const ITEMS = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function StudioNav({ isAdmin }: { isAdmin: boolean }) {
+export function StudioNav({ isAdmin, free = false }: { isAdmin: boolean; free?: boolean }) {
   const path = usePathname();
-  const items = isAdmin ? [...ITEMS, { href: "/admin", label: "Administration", icon: Shield }] : ITEMS;
+  const base = free ? ITEMS.filter((i) => i.href !== "/usage" && !i.href.includes("mode=director")) : ITEMS;
+  const items = isAdmin ? [...base, { href: "/admin", label: "Administration", icon: Shield }] : base;
   return (
     <nav aria-label="Main" className="flex flex-col gap-px">
       {items.map(({ href, label, icon: Icon, ...rest }) => {

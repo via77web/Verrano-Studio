@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { requireSession } from "@/lib/session";
 import { devProviderAllowed } from "@/lib/providers/dev";
+import { freeLocalMode } from "@/lib/free-mode";
 import { Badge, PageHeader, SectionTitle } from "@/components/ui/primitives";
 import { SettingsForm } from "./settings-form";
 
@@ -15,8 +16,10 @@ export default async function SettingsPage() {
   try { execFileSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 5000 }); ffmpegOk = true; } catch { /* not installed */ }
   const checks: [string, boolean, string][] = [
     ["FFmpeg (needed to make and export videos)", ffmpegOk, "Install it: brew install ffmpeg, then restart VERRANO"],
-    ["fal.ai video generation", Boolean(process.env.FAL_KEY), "Set FAL_KEY in .env.local"],
-    ["AI Director (Claude)", Boolean(process.env.ANTHROPIC_API_KEY), "Set ANTHROPIC_API_KEY in .env.local"],
+    ...(freeLocalMode() ? [["Free local version: paid and online services are switched off", true, ""] as [string, boolean, string]] : [
+      ["fal.ai video generation", Boolean(process.env.FAL_KEY), "Set FAL_KEY in .env.local"] as [string, boolean, string],
+      ["AI Director (Claude)", Boolean(process.env.ANTHROPIC_API_KEY), "Set ANTHROPIC_API_KEY in .env.local"] as [string, boolean, string],
+    ]),
     ["Provider webhooks", Boolean(process.env.PUBLIC_WEBHOOK_BASE_URL), "Optional: the worker polls fal.ai when no public URL is set"],
     ["Test pattern provider (not AI)", devProvider, "Development only: ENABLE_DEV_TEST_PROVIDER=true"],
   ];

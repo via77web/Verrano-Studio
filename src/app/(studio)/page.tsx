@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/session";
 import { Badge, Button, Empty, PageHeader, SectionTitle } from "@/components/ui/primitives";
 import { formatMicros } from "@/lib/money";
 import { directorConfigured } from "@/lib/director/director";
+import { freeLocalMode } from "@/lib/free-mode";
 import { availableModelCapabilities } from "@/lib/providers/registry";
 
 export const metadata = { title: "Home" };
@@ -35,7 +36,7 @@ export default async function Home() {
         ))}
       </div>
 
-      {(!realModels.length || !directorConfigured()) && (
+      {!freeLocalMode() && (!realModels.length || !directorConfigured()) && (
         <div className="mb-8 border border-warn/30 bg-warn/5 rounded-md px-4 py-3 text-[13px] text-ink-200 space-y-1">
           {!realModels.length && <p><Badge tone="warn">Setup</Badge> No AI video provider key is set. Add <code className="timecode">FAL_KEY</code> to generate real footage{models.some((m) => m.devOnly) ? "; the test-pattern provider (not AI) is on for local testing" : ""}.</p>}
           {!directorConfigured() && <p><Badge tone="warn">Setup</Badge> The AI Director needs <code className="timecode">ANTHROPIC_API_KEY</code>. Template storyboards work without it.</p>}
