@@ -14,7 +14,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Missing $1. $2"; exit 1; }; }
 need node   "Install Node 22+ (https://nodejs.org or: brew install node)."
 need docker "Install Docker Desktop (https://www.docker.com/products/docker-desktop/)."
-need ffmpeg "Install FFmpeg: brew install ffmpeg"
+command -v ffmpeg >/dev/null 2>&1 || echo "⚠ FFmpeg not found. The Dock app will install, but generating and exporting videos needs it: brew install ffmpeg"
 [[ -f "$REPO/.env.local" ]] || { echo "Create $REPO/.env.local first (see README: copy .env.example and fill in the Supabase keys)."; exit 1; }
 
 echo "→ Installing dependencies and building VERRANO (first time takes a minute)…"
@@ -48,6 +48,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>VERRANO</string>
   <key>CFBundleIconFile</key><string>VERRANO</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSArchitecturePriority</key><array><string>arm64</string><string>x86_64</string></array>
 </dict></plist>
 PLIST
 

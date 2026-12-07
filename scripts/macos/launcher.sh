@@ -2,6 +2,12 @@
 # Runs when the VERRANO Dock icon is clicked. Installed into VERRANO.app by install-dock-app.sh.
 set -uo pipefail
 
+# A script-only app can be started under Rosetta on Apple Silicon; Node would then run as x64 and
+# miss the arm64 Supabase CLI. Re-launch natively.
+if [[ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" == "1" ]]; then
+  exec arch -arm64 /bin/bash "$0" "$@"
+fi
+
 REPO="__REPO__"
 URL="http://127.0.0.1:3000"
 LOGS="$HOME/Library/Logs/VERRANO"
@@ -23,6 +29,7 @@ listening() { lsof -nP -iTCP:3000 -sTCP:LISTEN >/dev/null 2>&1; }
 [[ -d "$REPO" ]] || fail "The VERRANO folder was moved or deleted ($REPO). Run npm run app:install again from its new location."
 cd "$REPO" || exit 1
 command -v node >/dev/null || fail "Node.js was not found. Install Node 22+ and try again."
+command -v ffmpeg >/dev/null || notify "FFmpeg is not installed: exports and the test provider need it (brew install ffmpeg)."
 
 # Already running? Just open the window.
 if listening && alive worker; then
