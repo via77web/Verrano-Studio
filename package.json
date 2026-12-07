@@ -14,7 +14,9 @@
     "test:all": "vitest run",
     "worker": "tsx --env-file-if-exists=.env.local src/worker/index.ts",
     "db:start": "supabase start",
-    "db:reset": "supabase db reset"
+    "db:reset": "supabase db reset",
+    "app:install": "bash scripts/macos/install-dock-app.sh",
+    "app:stop": "bash scripts/macos/stop.sh"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

@@ -42,6 +42,18 @@ npm run worker                # in a second terminal: generation + rendering
 
 Without `FAL_KEY` the router uses the free **test pattern provider (not AI)** so you can try the whole flow at no cost. Add `FAL_KEY` (and `ANTHROPIC_API_KEY` for the AI Director) when you want real footage. Every paid generation shows its exact estimate and needs your approval first.
 
+## Put VERRANO on your Mac Dock
+
+After the setup above works once (`.env.local` filled in, Docker Desktop installed):
+
+```bash
+npm run app:install
+```
+
+This builds the app, creates `~/Applications/VERRANO.app` with the VERRANO icon and adds it to your Dock. Clicking it starts Docker, local Supabase, the web app and the worker if they are not already running, then opens the studio. Logs are in `~/Library/Logs/VERRANO`. Stop everything with `npm run app:stop` (add `-- --all` to stop Supabase too). If you move the project folder, run `npm run app:install` again.
+
+Optional: for a window without browser tabs, open http://localhost:3000 in Safari and choose **File → Add to Dock** (or **Install VERRANO** in Chrome). That icon opens the window but does not start the services, so use the launcher first.
+
 ## Commands
 
 | Command | What it does |
